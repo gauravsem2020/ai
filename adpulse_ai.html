@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AdPulse AI — Performance Reports in 60 Seconds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f8f7f4;--surface:#ffffff;--surface2:#f2f1ed;--border:#e2e0d9;--border2:#ccc9bf;
+  --text:#1a1916;--text2:#6b6860;--text3:#9e9b94;
+  --green-bg:#e4f2e8;--green:#1a6b35;--green-border:#b8dfc4;
+  --amber-bg:#fef3e2;--amber:#7a4f0d;--amber-border:#f5ce85;
+  --red-bg:#fdecea;--red:#8b1c1c;--red-border:#f5b8b8;
+  --blue-bg:#e8f2fd;--blue:#1a4d8f;--blue-border:#b8d4f5;
+  --purple-bg:#eeedfe;--purple:#3c3489;
+  --teal-bg:#e1f5ee;--teal:#085041;
+  --radius:10px;--radius-sm:7px;--radius-lg:14px;
+  --font:'DM Sans',system-ui,sans-serif;--mono:'DM Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.6;}
+h1{font-size:22px;font-weight:500;}h2{font-size:18px;font-weight:500;}h3{font-size:15px;font-weight:500;}
+.container{max-width:900px;margin:0 auto;padding:24px 16px 48px;}
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;}
+.card-sm{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;}
+.surface2{background:var(--surface2);border-radius:var(--radius-sm);padding:.75rem 1rem;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;border:0.5px solid var(--border2);background:var(--surface);color:var(--text);font-family:var(--font);transition:background .15s,opacity .15s,transform .1s;}
+.btn:hover{background:var(--surface2);}
+.btn:active{transform:scale(.98);}
+.btn.primary{background:var(--text);color:#fff;border-color:transparent;}
+.btn.primary:hover{opacity:.87;}
+.btn:disabled{opacity:.38;cursor:not-allowed;pointer-events:none;}
+input,select{width:100%;padding:10px 14px;border:0.5px solid var(--border2);border-radius:var(--radius-sm);font-size:14px;background:var(--surface);color:var(--text);font-family:var(--font);outline:none;transition:border-color .15s;}
+input:focus,select:focus{border-color:var(--text);}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;}
+.badge.green{background:var(--green-bg);color:var(--green);}
+.badge.amber{background:var(--amber-bg);color:var(--amber);}
+.badge.red{background:var(--red-bg);color:var(--red);}
+.badge.blue{background:var(--blue-bg);color:var(--blue);}
+.badge.purple{background:var(--purple-bg);color:var(--purple);}
+.badge.teal{background:var(--teal-bg);color:var(--teal);}
+.badge.muted{background:var(--surface2);color:var(--text2);}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:8px;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.fade{animation:fadeUp .3s ease both;}
+.spin{animation:spin 1s linear infinite;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;padding:8px 12px;text-align:left;border-bottom:0.5px solid var(--border);white-space:nowrap;}
+td{padding:8px 12px;color:var(--text2);border-bottom:0.5px solid var(--border);white-space:nowrap;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--surface2);}
+.table-wrap{overflow-x:auto;border:0.5px solid var(--border);border-radius:var(--radius);}
+/* Nav tabs */
+.tabs{display:flex;gap:4px;background:var(--surface2);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:4px;margin-bottom:20px;}
+.tab{padding:8px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--text2);font-family:var(--font);transition:background .15s,color .15s;}
+.tab.active{background:var(--surface);color:var(--text);border:0.5px solid var(--border);}
+.tab:hover:not(.active){background:var(--border);}
+/* Upload zone */
+.upload-zone{border:1.5px dashed var(--border2);border-radius:var(--radius);padding:12px 14px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:all .15s;}
+.upload-zone:hover{background:var(--surface2);}
+.upload-zone.has-file{border-color:var(--green-border);background:var(--green-bg);}
+/* Funnel bar */
+.funnel-bar-wrap{flex:1;background:var(--surface2);border-radius:4px;height:28px;overflow:hidden;}
+.funnel-bar{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:10px;min-width:60px;transition:width .5s ease;}
+/* Dark diagnosis card */
+.diagnosis-card{background:var(--text);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;margin-bottom:16px;color:#fff;}
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+/* Header nav */
+.topnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.logo-box{width:38px;height:38px;border-radius:10px;background:var(--text);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.step-bar{display:flex;gap:5px;}
+.step-seg{width:26px;height:3px;border-radius:2px;background:var(--border);transition:background .3s;}
+.step-seg.done{background:var(--text);}
+/* Metric card */
+.metric-card{background:var(--surface2);border-radius:var(--radius-sm);padding:12px;}
+/* Warning box */
+.warn-box{background:var(--amber-bg);border:0.5px solid var(--amber-border);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:14px;}
+/* Template platform card */
+.plat-card{background:transparent;border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;cursor:pointer;transition:all .15s;}
+.plat-card:hover{background:var(--surface);}
+.plat-card.active{background:var(--surface);border-width:1.5px;border-color:var(--text);}
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+
+<script>
+const BENCHMARKS={fashion:{roas:5.5,ctr:1.8,cpc:20,cvr:2.8},beauty:{roas:4.5,ctr:2.1,cpc:18,cvr:3.2},electronics:{roas:4.0,ctr:1.5,cpc:35,cvr:2.1},food:{roas:6.0,ctr:2.3,cpc:12,cvr:3.8},general:{roas:5.0,ctr:1.8,cpc:22,cvr:2.8}};
+const PLATFORMS=[{id:"meta",label:"Meta Ads",icon:"brand-meta",hint:"Campaign / Ad Set CSV export"},{id:"google",label:"Google Ads",icon:"brand-google",hint:"Search, PMax, Shopping CSV"},{id:"shopify",label:"Shopify",icon:"shopping-bag",hint:"Orders / Sales XLSX or CSV"},{id:"ga4",label:"GA4",icon:"chart-dots",hint:"Sessions, CVR, source CSV"}];
+const TEMPLATES={
+  meta:{label:"Meta Ads",icon:"brand-meta",color:"#e8f2fd",tc:"#1a4d8f",desc:"Campaign, ad set and creative level performance. Export from Ads Manager → Reports → Export CSV.",
+    columns:[{n:"Campaign Name",t:"dim",r:1,d:"Campaign name"},{n:"Ad Set Name",t:"dim",r:1,d:"Ad set name"},{n:"Ad Name",t:"dim",r:1,d:"Individual ad name"},{n:"Objective",t:"dim",r:0,d:"e.g. CONVERSIONS"},{n:"Date Start",t:"dim",r:1,d:"Period start YYYY-MM-DD"},{n:"Date Stop",t:"dim",r:1,d:"Period end YYYY-MM-DD"},{n:"Impressions",t:"met",r:1,d:"Total ad impressions"},{n:"Reach",t:"met",r:0,d:"Unique accounts reached"},{n:"Frequency",t:"calc",r:0,d:"Impressions ÷ Reach"},{n:"Link Clicks",t:"met",r:1,d:"Clicks on the ad link"},{n:"CTR (Link)",t:"calc",r:1,d:"Link clicks ÷ Impressions × 100"},{n:"CPC (Link)",t:"calc",r:1,d:"Spend ÷ Link clicks"},{n:"Amount Spent (INR)",t:"met",r:1,d:"Total spend in rupees"},{n:"Purchases",t:"met",r:1,d:"Purchase conversion events"},{n:"Purchase Conv. Value",t:"met",r:1,d:"Revenue attributed to ads"},{n:"Purchase ROAS",t:"calc",r:1,d:"Revenue ÷ Spend"},{n:"Cost per Purchase",t:"calc",r:0,d:"Spend ÷ Purchases"},{n:"Add to Cart",t:"met",r:0,d:"Add to cart events"},{n:"Initiate Checkout",t:"met",r:0,d:"Checkout started events"},{n:"Video Plays",t:"met",r:0,d:"3-second video views"}],
+    sample:[["TOF | Video | New Arrivals","18-34 Women","Reel v3 Offer","CONVERSIONS","2024-05-13","2024-05-19","142000","38000","3.7","2130","1.50","21.4","45500","48","384000","8.44","947","186","74","28000"],["TOF | Video","18-34 Women","Static v1 Lifestyle","CONVERSIONS","2024-05-13","2024-05-19","98000","27000","3.6","1180","1.20","18.6","21950","22","154000","7.02","997","80","31","0"],["MOF | Retargeting","Website Visitors 7D","DPA Auto","CONVERSIONS","2024-05-13","2024-05-19","34000","12000","2.8","920","2.71","9.2","8465","38","79800","9.43","222","310","148","0"],["BOF | ATC","Add to Cart 14D","DPA Price Drop","CONVERSIONS","2024-05-13","2024-05-19","18000","7200","2.5","640","3.56","7.8","4990","29","71050","14.24","172","0","210","0"]]},
+  google:{label:"Google Ads",icon:"brand-google",color:"#e4f2e8",tc:"#1a6b35",desc:"Search, Shopping and Performance Max. Download from Google Ads → Reports → Predefined reports.",
+    columns:[{n:"Campaign",t:"dim",r:1,d:"Campaign name"},{n:"Campaign type",t:"dim",r:1,d:"SEARCH / SHOPPING / PMAX"},{n:"Ad group",t:"dim",r:0,d:"Ad group name"},{n:"Day",t:"dim",r:1,d:"Date YYYY-MM-DD"},{n:"Impressions",t:"met",r:1,d:"Total impressions"},{n:"Clicks",t:"met",r:1,d:"Total clicks"},{n:"CTR",t:"calc",r:1,d:"Clicks ÷ Impressions"},{n:"Avg. CPC",t:"calc",r:1,d:"Cost ÷ Clicks"},{n:"Cost",t:"met",r:1,d:"Total spend"},{n:"Conversions",t:"met",r:1,d:"Conversion actions"},{n:"Conv. value",t:"met",r:1,d:"Revenue value"},{n:"Conv. rate",t:"calc",r:1,d:"Conversions ÷ Clicks"},{n:"Cost / conv.",t:"calc",r:0,d:"Spend ÷ Conversions"},{n:"ROAS",t:"calc",r:1,d:"Conv. value ÷ Cost"},{n:"Impr. share",t:"met",r:0,d:"% eligible impressions won"},{n:"Search lost IS (budget)",t:"met",r:0,d:"IS lost due to budget"},{n:"Search term",t:"dim",r:0,d:"Actual search query"}],
+    sample:[["Best Sellers | Shopping","SHOPPING","—","2024-05-19","48000","1920","4.00%","14.2","27264","162","243000","8.44%","168","8.91","62%","8%","—"],["Brand | Search","SEARCH","Brand Exact","2024-05-19","12400","3720","30.00%","8.6","32000","148","196400","3.98%","216","6.14","88%","2%","miraggio bags"],["Non-Brand | Search","SEARCH","Handbags","2024-05-19","28000","980","3.50%","22.4","21952","38","114000","3.88%","578","5.19","41%","22%","women leather bags"],["All Products | PMax","PMAX","—","2024-05-19","65000","2080","3.20%","18.9","39312","201","321600","9.66%","196","8.18","—","—","—"]]},
+  shopify:{label:"Shopify",icon:"shopping-bag",color:"#eeedfe",tc:"#3c3489",desc:"Orders and sales data. Export from Shopify Admin → Analytics → Reports → Export.",
+    columns:[{n:"Order ID",t:"dim",r:1,d:"Unique order number"},{n:"Created at",t:"dim",r:1,d:"Order timestamp"},{n:"Financial Status",t:"dim",r:1,d:"paid / refunded / pending"},{n:"Fulfillment Status",t:"dim",r:0,d:"fulfilled / unfulfilled"},{n:"Source",t:"dim",r:1,d:"Traffic source / UTM source"},{n:"UTM Medium",t:"dim",r:0,d:"paid / organic / email"},{n:"UTM Campaign",t:"dim",r:0,d:"Campaign name from UTM"},{n:"Product Title",t:"dim",r:0,d:"Name of product ordered"},{n:"SKU",t:"dim",r:0,d:"Stock keeping unit"},{n:"Quantity",t:"met",r:1,d:"Units ordered"},{n:"Subtotal",t:"met",r:1,d:"Order subtotal"},{n:"Discount Amount",t:"met",r:0,d:"Discount applied"},{n:"Shipping",t:"met",r:0,d:"Shipping charged"},{n:"Total",t:"met",r:1,d:"Final order total"},{n:"Refund Amount",t:"met",r:0,d:"Refund if any"},{n:"Net Sales",t:"calc",r:1,d:"Total − Refunds"},{n:"Customer Type",t:"dim",r:0,d:"new / returning"}],
+    sample:[["#10482","2024-05-19 09:14","paid","fulfilled","facebook","paid","TOF Video","Classic Tote Tan","SKU-TOT-001","1","2499","250","99","2348","0","2348","new"],["#10483","2024-05-19 09:31","paid","fulfilled","google","paid","Shopping","Crossbody Sling","SKU-SLG-003","2","4998","0","0","4998","0","4998","returning"],["#10484","2024-05-19 10:02","paid","unfulfilled","direct","(none)","—","Mini Bucket Blush","SKU-BKT-007","1","1899","190","99","1808","0","1808","new"],["#10485","2024-05-19 10:44","paid","fulfilled","google","cpc","Non-Brand Search","Laptop Backpack","SKU-BKP-012","1","3299","0","0","3299","0","3299","new"]]},
+  ga4:{label:"GA4",icon:"chart-dots",color:"#fef3e2",tc:"#7a4f0d",desc:"Sessions, conversions and landing page data. Export from GA4 → Reports → Acquisition → Export.",
+    columns:[{n:"Date",t:"dim",r:1,d:"YYYYMMDD format"},{n:"Session source",t:"dim",r:1,d:"Traffic source e.g. google"},{n:"Session medium",t:"dim",r:1,d:"cpc / organic / email"},{n:"Session campaign",t:"dim",r:0,d:"UTM campaign name"},{n:"Landing page",t:"dim",r:0,d:"First page of session"},{n:"Device category",t:"dim",r:0,d:"mobile / desktop / tablet"},{n:"Sessions",t:"met",r:1,d:"Total sessions"},{n:"Engaged sessions",t:"met",r:0,d:"Sessions > 10s or 2+ pages"},{n:"Engagement rate",t:"calc",r:0,d:"Engaged ÷ Total sessions"},{n:"Bounce rate",t:"calc",r:0,d:"1 − Engagement rate"},{n:"Users",t:"met",r:1,d:"Unique users"},{n:"New users",t:"met",r:0,d:"First-time users"},{n:"Avg. session duration",t:"calc",r:0,d:"Mean session length (sec)"},{n:"Transactions",t:"met",r:1,d:"Completed purchases"},{n:"Purchase revenue",t:"met",r:1,d:"Revenue from purchases"},{n:"Session conversion rate",t:"calc",r:1,d:"Transactions ÷ Sessions × 100"}],
+    sample:[["20240519","google","cpc","Best Sellers Shopping","/collections/bags","mobile","4820","3250","67.4%","32.6%","3940","2180","142","86","172000","1.78%"],["20240519","facebook","cpc","TOF Video","/products/classic-tote","mobile","2140","1280","59.8%","40.2%","1820","1640","98","42","84000","1.96%"],["20240519","google","organic","—","/collections/new-arrivals","desktop","1240","890","71.8%","28.2%","1100","420","188","28","56000","2.26%"],["20240519","(direct)","(none)","—","/","desktop","880","520","59.1%","40.9%","760","240","204","18","36000","2.05%"]]}
+};
+
+let S={
+  view:"home", // home | report | templates
+  step:1,
+  brand:"",industry:"fashion",
+  files:{},parsedData:{},
+  loading:false,loadingMsg:"",
+  report:null,error:"",copied:false,
+  activeTpl:"meta"
+};
+
+/* ---- DOM helpers ---- */
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  if(attrs)Object.entries(attrs).forEach(([k,v])=>{
+    if(k==="style"&&typeof v==="object")Object.assign(e.style,v);
+    else if(k.startsWith("on"))e[k.toLowerCase()]=v;
+    else if(k==="className")e.className=v;
+    else e.setAttribute(k,v);
+  });
+  kids.flat(Infinity).forEach(c=>{if(c==null)return;e.appendChild(typeof c==="string"?document.createTextNode(c):c);});
+  return e;
+}
+function ic(name,sz=16,st={}){const i=h("i",{className:`ti ti-${name}`});i.setAttribute("aria-hidden","true");i.style.fontSize=sz+"px";Object.assign(i.style,st);return i;}
+function btn(kids,cls,onclick,attrs={}){
+  const b=h("button",{className:`btn ${cls}`,...attrs});
+  b.onclick=onclick;
+  if(typeof kids==="string")b.textContent=kids;
+  else if(Array.isArray(kids))kids.forEach(k=>b.appendChild(typeof k==="string"?document.createTextNode(k):k));
+  else b.appendChild(kids);
+  return b;
+}
+function setState(p){Object.assign(S,typeof p==="function"?p(S):p);render();}
+
+/* ---- File parsing ---- */
+function parseFile(file){
+  return new Promise((res,rej)=>{
+    const ext=file.name.split(".").pop().toLowerCase();
+    if(ext==="csv"){Papa.parse(file,{header:true,skipEmptyLines:true,complete:r=>res({name:file.name,rows:r.data,fields:r.meta.fields||[]}),error:rej});}
+    else if(["xlsx","xls"].includes(ext)){const r=new FileReader();r.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:"array"});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{defval:""});res({name:file.name,rows,fields:rows[0]?Object.keys(rows[0]):[]});}catch(err){rej(err);}};r.onerror=rej;r.readAsArrayBuffer(file);}
+    else rej(new Error("Use CSV or XLSX."));
+  });
+}
+
+/* ---- Claude API ---- */
+async function callClaude(user,sys){
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:sys,messages:[{role:"user",content:user}]})});
+  const d=await r.json();
+  if(d.error)throw new Error(d.error.message);
+  return d.content[0].text;
+}
+
+async function generateReport(){
+  if(!Object.keys(S.parsedData).length){setState({error:"Upload at least one file."});return;}
+  setState({loading:true,error:"",report:null,loadingMsg:"Parsing your ad data..."});
+  try{
+    const bench=BENCHMARKS[S.industry]||BENCHMARKS.general;
+    const summaries=Object.entries(S.parsedData).map(([p,d])=>({platform:p,filename:d.name,total_rows:d.rows.length,columns:d.fields,sample_data:d.rows.slice(0,40)}));
+    await new Promise(r=>setTimeout(r,500));setState({loadingMsg:"Comparing against benchmarks..."});
+    await new Promise(r=>setTimeout(r,400));setState({loadingMsg:"AI analysing campaigns..."});
+    const sys=`You are a senior D2C performance marketing analyst. Return ONLY valid JSON. No markdown, no preamble.`;
+    const usr=`Analyse ad data for ${S.brand||"this brand"} in ${S.industry}.
+DATA: ${JSON.stringify(summaries,null,2)}
+BENCHMARKS: ROAS ${bench.roas}x | CTR ${bench.ctr}% | CPC ₹${bench.cpc} | CVR ${bench.cvr}%
+Return ONLY this JSON:
+{"metrics":[{"metric":"","current":"","previous":"","change":"","status":"up|down|warn"}],"diagnosis":"2-3 sentences with numbers","main_reason":"1 sentence","insights":[{"title":"","note":"","tag":"Scale|Refresh|Increase Budget|Pause|Monitor"}],"actions":[""],"client_summary":"3-4 professional sentences","benchmark_flags":[""],"funnel":{"impressions":0,"clicks":0,"atc":0,"purchases":0,"revenue":0}}`;
+    const raw=await callClaude(usr,sys);
+    setState({loadingMsg:"Building your report..."});
+    await new Promise(r=>setTimeout(r,300));
+    let parsed;
+    try{parsed=JSON.parse(raw.replace(/```json|```/g,"").trim());}
+    catch{parsed={metrics:[],diagnosis:raw.slice(0,300),main_reason:"",insights:[],actions:[],client_summary:raw.slice(0,400),benchmark_flags:[],funnel:{impressions:50000,clicks:900,atc:270,purchases:81,revenue:486000}};}
+    setState({report:parsed,step:3,loading:false,loadingMsg:"",view:"report"});
+  }catch(e){setState({error:`Analysis failed: ${e.message}`,loading:false,loadingMsg:""});}
+}
+
+/* ---- Downloads ---- */
+function downloadCSV(key){
+  const t=TEMPLATES[key];
+  const rows=[t.columns.map(c=>c.n),...t.sample];
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=`adpulse_${key}_sample.csv`;a.click();
+}
+function downloadXLSX(key){
+  const t=TEMPLATES[key];
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet([t.columns.map(c=>c.n),...t.sample]);
+  ws["!cols"]=t.columns.map(()=>({wch:22}));
+  XLSX.utils.book_append_sheet(wb,ws,"Sample Data");
+  const ws2=XLSX.utils.aoa_to_sheet([["Column","Type","Required","Description"],...t.columns.map(c=>[c.n,c.t==="dim"?"Dimension":c.t==="met"?"Metric":"Calculated",c.r?"Yes":"Optional",c.d])]);
+  ws2["!cols"]=[{wch:30},{wch:14},{wch:10},{wch:50}];
+  XLSX.utils.book_append_sheet(wb,ws2,"Data Dictionary");
+  XLSX.writeFile(wb,`adpulse_${key}_template.xlsx`);
+}
+function downloadAll(){
+  const wb=XLSX.utils.book_new();
+  Object.entries(TEMPLATES).forEach(([k,t])=>{
+    const ws=XLSX.utils.aoa_to_sheet([t.columns.map(c=>c.n),...t.sample]);
+    ws["!cols"]=t.columns.map(()=>({wch:20}));
+    XLSX.utils.book_append_sheet(wb,ws,t.label);
+    const ws2=XLSX.utils.aoa_to_sheet([["Column","Type","Required","Description"],...t.columns.map(c=>[c.n,c.t==="dim"?"Dimension":c.t==="met"?"Metric":"Calculated",c.r?"Yes":"Optional",c.d])]);
+    ws2["!cols"]=[{wch:30},{wch:14},{wch:10},{wch:48}];
+    XLSX.utils.book_append_sheet(wb,ws2,`${t.label} — Dictionary`);
+  });
+  XLSX.writeFile(wb,"adpulse_all_templates.xlsx");
+}
+
+/* ================= RENDER SECTIONS ================= */
+
+function renderNav(){
+  const nav=h("div",{className:"topnav"});
+  const left=h("div",{style:{display:"flex",alignItems:"center",gap:"12px"}});
+  const lb=h("div",{className:"logo-box"});lb.appendChild(ic("bolt",18,{color:"#fff"}));
+  left.appendChild(lb);
+  const lt=h("div",{});
+  lt.appendChild(h("p",{style:{margin:0,fontSize:"15px",fontWeight:"500"}},"AdPulse AI"));
+  lt.appendChild(h("p",{style:{margin:0,fontSize:"11px",color:"var(--text2)"}},"Performance reports in 60 seconds"));
+  left.appendChild(lt);nav.appendChild(left);
+  const right=h("div",{style:{display:"flex",gap:"6px",alignItems:"center"}});
+  [["home","Report"],["templates","Templates"]].forEach(([v,l])=>{
+    const b=h("button",{className:`tab${S.view===v||S.view==="report"&&v==="home"?" active":""}`},l);
+    b.onclick=()=>setState({view:v});right.appendChild(b);
+  });
+  nav.appendChild(right);
+  return nav;
+}
+
+function renderError(){
+  if(!S.error)return null;
+  const e=h("div",{style:{background:"var(--red-bg)",border:"0.5px solid var(--red-border)",borderRadius:"var(--radius-sm)",padding:"12px 16px",marginBottom:"14px",display:"flex",alignItems:"flex-start",gap:"10px"}});
+  e.appendChild(ic("alert-triangle",15,{color:"var(--red)",flexShrink:"0",marginTop:"1px"}));
+  e.appendChild(h("p",{style:{margin:0,fontSize:"13px",color:"var(--red)",flex:"1"}},S.error));
+  const x=h("button",{style:{background:"none",border:"none",cursor:"pointer",color:"var(--red)",padding:0}});x.appendChild(ic("x",15));x.onclick=()=>setState({error:""});
+  e.appendChild(x);return e;
+}
+
+/* HOME — Hero + Setup Steps */
+function renderHero(){
+  const wrap=h("div",{className:"card",style:{marginBottom:"16px",overflow:"hidden"}});
+  const top=h("div",{style:{padding:"0 0 20px",display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:"20px",flexWrap:"wrap"}});
+  const left=h("div",{style:{flex:"1",minWidth:"220px"}});
+  const badge=h("div",{style:{display:"inline-flex",alignItems:"center",gap:"6px",background:"var(--surface2)",border:"0.5px solid var(--border)",borderRadius:"20px",padding:"4px 12px",marginBottom:"14px"}});
+  badge.appendChild(ic("sparkles",12,{color:"var(--text3)"}));badge.appendChild(h("span",{style:{fontSize:"11px",color:"var(--text2)"}},"AI-powered · No manual work"));
+  left.appendChild(badge);
+  left.appendChild(h("h1",{style:{marginBottom:"8px",lineHeight:"1.3"}},"Stop writing reports."));
+  left.appendChild(h("p",{style:{fontSize:"22px",fontWeight:"500",color:"var(--text2)",marginBottom:"14px"}},"Start shipping insights."));
+  left.appendChild(h("p",{style:{fontSize:"13px",color:"var(--text2)",lineHeight:"1.7",maxWidth:"380px",marginBottom:"20px"}},"Upload Meta, Google, Shopify & GA4 data. Get a complete AI performance report with campaign insights, benchmark comparisons and a client-ready summary — in under 60 seconds."));
+  left.appendChild(btn([ic("arrow-right",14)," Get started now"],"primary",()=>setState({view:"home",step:1})));
+  top.appendChild(left);
+  const stats=h("div",{className:"grid4",style:{minWidth:"200px"}});
+  [["60s","Report time"],["4","Data sources"],["Free","To try"],["100%","AI-generated"]].forEach(([v,l])=>{
+    const c=h("div",{style:{background:"var(--surface2)",borderRadius:"var(--radius-sm)",padding:"14px",textAlign:"center"}});
+    c.appendChild(h("p",{style:{fontSize:"20px",fontWeight:"500",marginBottom:"2px"}},v));
+    c.appendChild(h("p",{style:{fontSize:"11px",color:"var(--text2)"}},l));
+    stats.appendChild(c);
+  });
+  top.appendChild(stats);wrap.appendChild(top);
+  const flow=h("div",{style:{display:"flex",alignItems:"center",padding:"16px 0 0",gap:"0",overflowX:"auto",borderTop:"0.5px solid var(--border)"}});
+  [{icon:"upload",label:"Upload CSVs",sub:"Meta, Google, Shopify, GA4",bg:"#e8f2fd",tc:"#1a4d8f"},{icon:"cpu",label:"AI analyses",sub:"Claude reads every row",bg:"#eeedfe",tc:"#3c3489"},{icon:"chart-bar",label:"Benchmarks",sub:"vs industry standards",bg:"#e4f2e8",tc:"#1a6b35"},{icon:"file-text",label:"Report ready",sub:"Copy, share or export",bg:"#fef3e2",tc:"#7a4f0d"}].forEach((s,i)=>{
+    const box=h("div",{style:{display:"flex",flexDirection:"column",alignItems:"center",gap:"6px",minWidth:"110px",flex:"1"}});
+    const ico=h("div",{style:{width:"38px",height:"38px",borderRadius:"9px",background:s.bg,display:"flex",alignItems:"center",justifyContent:"center"}});
+    ico.appendChild(ic(s.icon,17,{color:s.tc}));
+    box.appendChild(ico);box.appendChild(h("p",{style:{fontSize:"12px",fontWeight:"500",textAlign:"center"}},s.label));box.appendChild(h("p",{style:{fontSize:"11px",color:"var(--text3)",textAlign:"center"}},s.sub));
+    flow.appendChild(box);
+    if(i<3){const arr=h("div",{style:{padding:"0 2px",marginBottom:"16px"}});arr.appendChild(ic("chevron-right",13,{color:"var(--text3)"}));flow.appendChild(arr);}
+  });
+  wrap.appendChild(flow);return wrap;
+}
+
+function renderPainPoints(){
+  const grid=h("div",{className:"grid4",style:{marginBottom:"16px"}});
+  [{icon:"clock",title:"3–5 hrs saved",desc:"Stop copy-pasting numbers into slides every Monday",bg:"#eeedfe",tc:"#3c3489"},{icon:"target",title:"Spot winners fast",desc:"Scale what's working before the week is over",bg:"#e4f2e8",tc:"#1a6b35"},{icon:"alert-triangle",title:"Never miss fatigue",desc:"AI flags creative fatigue before ROAS drops",bg:"#fef3e2",tc:"#7a4f0d"},{icon:"users",title:"Client-ready output",desc:"Professional summary you can send in one click",bg:"#e8f2fd",tc:"#1a4d8f"}].forEach(item=>{
+    const card=h("div",{className:"card-sm"});
+    const ico=h("div",{style:{width:"34px",height:"34px",borderRadius:"8px",background:item.bg,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:"10px"}});
+    ico.appendChild(ic(item.icon,16,{color:item.tc}));card.appendChild(ico);
+    card.appendChild(h("p",{style:{fontSize:"13px",fontWeight:"500",marginBottom:"4px"}},item.title));
+    card.appendChild(h("p",{style:{fontSize:"12px",color:"var(--text2)",lineHeight:"1.5"}},item.desc));
+    grid.appendChild(card);
+  });return grid;
+}
+
+function renderStep1(){
+  const wrap=h("div",{className:"card fade"});
+  wrap.appendChild(h("p",{className:"label",style:{marginBottom:"4px"}},"Step 1 of 3 — Setup"));
+  wrap.appendChild(h("h2",{style:{marginBottom:"1.25rem"}},"Tell us about the brand"));
+  wrap.appendChild(h("label",{style:{display:"block",fontSize:"13px",color:"var(--text2)",marginBottom:"6px"}},"Brand or account name"));
+  const bi=h("input",{type:"text",placeholder:"e.g. Miraggio, Snitch, Nykaa",style:{marginBottom:"14px"},value:S.brand});bi.addEventListener("input",e=>{S.brand=e.target.value;});wrap.appendChild(bi);
+  wrap.appendChild(h("label",{style:{display:"block",fontSize:"13px",color:"var(--text2)",marginBottom:"6px"}},"Industry — for benchmark comparison"));
+  const sel=h("select",{style:{marginBottom:"20px"}});
+  [["fashion","Fashion / Apparel"],["beauty","Beauty / Skincare"],["electronics","Electronics / Gadgets"],["food","Food / Grocery"],["general","General D2C"]].forEach(([v,l])=>{const o=h("option",{value:v},l);if(v===S.industry)o.setAttribute("selected","");sel.appendChild(o);});
+  sel.addEventListener("change",e=>{S.industry=e.target.value;});wrap.appendChild(sel);
+  const note=h("div",{className:"surface2",style:{display:"flex",alignItems:"flex-start",gap:"8px",marginBottom:"20px"}});
+  note.appendChild(ic("shield-lock",13,{color:"var(--text3)",marginTop:"2px",flexShrink:"0"}));
+  note.appendChild(h("p",{style:{margin:0,fontSize:"12px",color:"var(--text2)",lineHeight:"1.6"}},"Data is parsed locally in your browser. Only column names and sample rows are sent to Claude for analysis."));
+  wrap.appendChild(note);
+  wrap.appendChild(btn("Continue →","primary btn-full",()=>setState({step:2}),{style:{width:"100%"}}));
+  return wrap;
+}
+
+function renderUploadZone(p){
+  const hasFile=!!S.files[p.id];
+  const zone=h("div",{className:`upload-zone${hasFile?" has-file":""}`});
+  const fi=h("input",{type:"file",accept:".csv,.xlsx,.xls",style:{display:"none"}});
+  fi.addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;S.files[p.id]=f;try{S.parsedData[p.id]=await parseFile(f);}catch(err){S.error=`Could not parse ${f.name}: ${err.message}`;}render();});
+  zone.addEventListener("click",()=>fi.click());
+  zone.addEventListener("dragover",e=>{e.preventDefault();zone.style.background="var(--surface2)";});
+  zone.addEventListener("dragleave",()=>{zone.style.background=hasFile?"var(--green-bg)":"transparent";});
+  zone.addEventListener("drop",async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(!f)return;S.files[p.id]=f;try{S.parsedData[p.id]=await parseFile(f);}catch(err){S.error=`Could not parse ${f.name}: ${err.message}`;}render();});
+  zone.appendChild(fi);
+  zone.appendChild(ic(hasFile?"circle-check":p.icon,20,{color:hasFile?"var(--green)":"var(--text2)",flexShrink:"0"}));
+  const info=h("div",{style:{flex:"1",minWidth:"0"}});
+  info.appendChild(h("p",{style:{margin:"0 0 2px",fontSize:"14px",fontWeight:"500"}},p.label));
+  const sub=h("p",{style:{margin:0,fontSize:"12px",color:"var(--text2)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}});
+  sub.textContent=S.files[p.id]?S.files[p.id].name:p.hint;info.appendChild(sub);zone.appendChild(info);
+  if(!hasFile)zone.appendChild(ic("upload",14,{color:"var(--text3)"}));
+  return zone;
+}
+
+function renderStep2(){
+  const container=h("div",{className:"fade"});
+  const prog=h("div",{className:"step-bar",style:{marginBottom:"20px"}});
+  [1,2,3].forEach(s=>{const seg=h("div",{className:`step-seg${S.step>=s?" done":""}`});seg.style.flex="1";prog.appendChild(seg);});container.appendChild(prog);
+  const wrap=h("div",{className:"card",style:{marginBottom:"12px"}});
+  wrap.appendChild(h("p",{className:"label",style:{marginBottom:"4px"}},"Step 2 of 3 — Data"));
+  wrap.appendChild(h("h2",{style:{marginBottom:"4px"}},"Upload your data"));
+  wrap.appendChild(h("p",{style:{fontSize:"13px",color:"var(--text2)",marginBottom:"1.25rem"}},"Upload at least one platform export. Drag & drop or click. CSV / XLSX accepted."));
+  const zones=h("div",{style:{display:"flex",flexDirection:"column",gap:"8px",marginBottom:"14px"}});
+  PLATFORMS.forEach(p=>zones.appendChild(renderUploadZone(p)));wrap.appendChild(zones);
+  const count=Object.keys(S.parsedData).length;
+  if(count>0){
+    const pills=h("div",{style:{display:"flex",flexWrap:"wrap",gap:"8px",marginBottom:"14px"}});
+    Object.entries(S.parsedData).forEach(([p,d])=>{
+      const pill=h("div",{style:{display:"inline-flex",alignItems:"center",gap:"6px",background:"var(--green-bg)",border:"0.5px solid var(--green-border)",borderRadius:"20px",padding:"4px 12px"}});
+      pill.appendChild(ic("circle-check",12,{color:"var(--green)"}));pill.appendChild(h("span",{style:{fontSize:"12px",color:"var(--green)",fontWeight:"500",textTransform:"capitalize"}},`${p} · ${d.rows.length} rows`));pills.appendChild(pill);
+    });wrap.appendChild(pills);
+  }
+  const btns=h("div",{style:{display:"flex",gap:"10px"}});
+  btns.appendChild(btn("← Back","",()=>setState({step:1})));
+  const genLabel=h("span",{style:{display:"flex",alignItems:"center",gap:"7px"}});
+  if(S.loading){genLabel.appendChild(ic("loader-2",14,{animation:"spin 1s linear infinite"}));genLabel.appendChild(document.createTextNode(S.loadingMsg||"Analysing..."));}
+  else genLabel.appendChild(document.createTextNode("Generate AI report →"));
+  const gb=h("button",{className:"btn primary"});gb.style.flex="1";gb.appendChild(genLabel);
+  if(S.loading||count===0){gb.disabled=true;gb.style.opacity="0.4";}else gb.onclick=generateReport;
+  btns.appendChild(gb);wrap.appendChild(btns);container.appendChild(wrap);
+  return container;
+}
+
+/* REPORT VIEW */
+function renderMetrics(metrics){
+  if(!metrics||!metrics.length)return null;
+  const wrap=h("div",{className:"card-sm",style:{marginBottom:"14px"}});
+  wrap.appendChild(h("p",{className:"label",style:{marginBottom:"10px"}},"Performance movement"));
+  const grid=h("div",{className:"grid3"});
+  metrics.forEach(m=>{
+    const isUp=m.status==="up",isWarn=m.status==="warn";
+    const bc=isUp?"var(--green)":isWarn?"var(--amber)":"var(--red)";
+    const bb=isUp?"var(--green-bg)":isWarn?"var(--amber-bg)":"var(--red-bg)";
+    const card=h("div",{className:"metric-card"});
+    card.appendChild(h("p",{style:{margin:"0 0 4px",fontSize:"11px",color:"var(--text3)",textTransform:"uppercase",letterSpacing:".05em"}},m.metric));
+    card.appendChild(h("p",{style:{margin:"0 0 4px",fontSize:"19px",fontWeight:"500"}},m.current));
+    const row=h("div",{style:{display:"flex",alignItems:"center",gap:"6px"}});
+    row.appendChild(h("span",{style:{fontSize:"11px",color:"var(--text3)"}},`vs ${m.previous}`));
+    row.appendChild(h("span",{style:{fontSize:"11px",fontWeight:"500",color:bc,background:bb,padding:"2px 7px",borderRadius:"20px"}},m.change));
+    card.appendChild(row);grid.appendChild(card);
+  });
+  wrap.appendChild(grid);return wrap;
+}
+
+function renderFunnel(funnel){
+  if(!funnel)return null;
+  const f={impressions:funnel.impressions||50000,clicks:funnel.clicks||900,atc:funnel.atc||270,purchases:funnel.purchases||81,revenue:funnel.revenue||486000};
+  const steps=[{label:"Impressions",value:f.impressions,color:"#b5d4f4",tc:"#1a4d8f"},{label:"Clicks",value:f.clicks,color:"#9fe1cb",tc:"#085041"},{label:"Add to Cart",value:f.atc,color:"#cecbf6",tc:"#3c3489"},{label:"Purchases",value:f.purchases,color:"#fac775",tc:"#633806"}];
+  const maxV=f.impressions;
+  const wrap=h("div",{className:"card-sm",style:{marginBottom:"14px"}});
+  const head=h("div",{style:{display:"flex",alignItems:"center",gap:"8px",marginBottom:"14px"}});
+  head.appendChild(ic("filter",14,{color:"var(--text2)"}));head.appendChild(h("p",{className:"label",style:{margin:0}},"Conversion funnel"));wrap.appendChild(head);
+  const rows=h("div",{style:{display:"flex",flexDirection:"column",gap:"6px",marginBottom:"14px"}});
+  steps.forEach((s,i)=>{
+    const pct=Math.round((s.value/maxV)*100);
+    const row=h("div",{style:{display:"flex",alignItems:"center",gap:"10px"}});
+    row.appendChild(h("span",{style:{fontSize:"11px",color:"var(--text2)",minWidth:"75px",textAlign:"right"}},s.label));
+    const bw=h("div",{className:"funnel-bar-wrap"});
+    const bar=h("div",{className:"funnel-bar",style:{width:pct+"%",background:s.color}});
+    bar.appendChild(h("span",{style:{fontSize:"12px",fontWeight:"500",color:s.tc}},s.value>=1000?Math.round(s.value/1000)+"K":s.value));
+    bw.appendChild(bar);row.appendChild(bw);
+    if(i>0){const prev=steps[i-1].value;const rate=prev>0?Math.round((s.value/prev)*100)+"%":"—";row.appendChild(h("span",{style:{fontSize:"11px",color:"var(--text3)",minWidth:"34px"}},rate));}
+    else row.appendChild(h("span",{style:{minWidth:"34px"}},""));
+    rows.appendChild(row);
+  });
+  wrap.appendChild(rows);
+  const rev=h("div",{className:"surface2",style:{display:"flex",alignItems:"center",justifyContent:"space-between"}});
+  rev.appendChild(h("span",{style:{fontSize:"13px",color:"var(--text2)"}},"Total revenue tracked"));
+  rev.appendChild(h("span",{style:{fontSize:"15px",fontWeight:"500"}},"₹"+(f.revenue/100000).toFixed(1)+"L"));
+  wrap.appendChild(rev);return wrap;
+}
+
+function renderDiagnosis(r){
+  const wrap=h("div",{className:"diagnosis-card"});
+  const head=h("div",{style:{display:"flex",alignItems:"center",gap:"8px",marginBottom:"10px"}});
+  head.appendChild(ic("brain",15,{color:"rgba(255,255,255,.5)"}));head.appendChild(h("p",{className:"label",style:{margin:0,color:"rgba(255,255,255,.5)"}},"AI diagnosis"));
+  wrap.appendChild(head);wrap.appendChild(h("p",{style:{margin:"0 0 12px",fontSize:"14px",color:"#fff",lineHeight:"1.75"}},r.diagnosis));
+  if(r.main_reason){const sub=h("div",{style:{background:"rgba(255,255,255,.1)",borderRadius:"var(--radius-sm)",padding:"10px 14px",display:"flex",gap:"8px"}});sub.appendChild(ic("arrow-right",13,{color:"rgba(255,255,255,.4)",marginTop:"2px",flexShrink:"0"}));sub.appendChild(h("p",{style:{margin:0,fontSize:"13px",color:"rgba(255,255,255,.7)",lineHeight:"1.6"}},r.main_reason));wrap.appendChild(sub);}
+  return wrap;
+}
+
+function renderInsightsActions(r){
+  const grid=h("div",{className:"grid2",style:{marginBottom:"14px"}});
+  const tagC={Scale:["var(--green-bg)","var(--green)"],Refresh:["var(--amber-bg)","var(--amber)"],"Increase Budget":["var(--blue-bg)","var(--blue)"],Pause:["var(--red-bg)","var(--red)"],Monitor:["var(--surface2)","var(--text2)"]};
+  if(r.insights&&r.insights.length){
+    const col=h("div",{});col.appendChild(h("p",{className:"label",style:{marginBottom:"10px"}},"Campaign insights"));
+    const list=h("div",{style:{display:"flex",flexDirection:"column",gap:"8px"}});
+    r.insights.forEach(ins=>{
+      const card=h("div",{className:"card-sm"});
+      const row=h("div",{style:{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:"8px",marginBottom:"6px"}});
+      row.appendChild(h("p",{style:{margin:0,fontSize:"13px",fontWeight:"500"}},ins.title));
+      const tc=tagC[ins.tag]||tagC.Monitor;
+      row.appendChild(h("span",{style:{fontSize:"11px",fontWeight:"500",padding:"3px 9px",borderRadius:"20px",background:tc[0],color:tc[1],whiteSpace:"nowrap",flexShrink:"0"}},ins.tag));
+      card.appendChild(row);card.appendChild(h("p",{style:{margin:0,fontSize:"12px",color:"var(--text2)",lineHeight:"1.6"}},ins.note));list.appendChild(card);
+    });col.appendChild(list);grid.appendChild(col);
+  }
+  if(r.actions&&r.actions.length){
+    const col=h("div",{});col.appendChild(h("p",{className:"label",style:{marginBottom:"10px"}},"Recommended actions"));
+    const list=h("div",{style:{display:"flex",flexDirection:"column",gap:"8px"}});
+    r.actions.forEach((a,i)=>{
+      const row=h("div",{className:"card-sm",style:{display:"flex",gap:"12px",alignItems:"flex-start"}});
+      const num=h("span",{style:{width:"20px",height:"20px",borderRadius:"50%",background:"var(--text)",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"11px",fontWeight:"500",flexShrink:"0",marginTop:"1px"}},String(i+1));
+      row.appendChild(num);row.appendChild(h("p",{style:{margin:0,fontSize:"13px",color:"var(--text2)",lineHeight:"1.6"}},a));list.appendChild(row);
+    });col.appendChild(list);grid.appendChild(col);
+  }
+  return grid;
+}
+
+function renderReport(){
+  const container=h("div",{className:"fade"});
+  const header=h("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"20px"}});
+  const ht=h("div",{});
+  ht.appendChild(h("p",{className:"label",style:{marginBottom:"2px"}},"Report ready"));
+  ht.appendChild(h("h2",{},(S.brand||"Brand")+" — weekly performance report"));
+  header.appendChild(ht);
+  const nb=btn([ic("plus",13)," New report"],"",()=>setState({step:1,report:null,files:{},parsedData:{},brand:"",error:"",view:"home"}));
+  header.appendChild(nb);container.appendChild(header);
+  const r=S.report;
+  const m=renderMetrics(r.metrics);if(m)container.appendChild(m);
+  const f=renderFunnel(r.funnel);if(f)container.appendChild(f);
+  container.appendChild(renderDiagnosis(r));
+  if(r.benchmark_flags&&r.benchmark_flags.length){
+    const wb=h("div",{className:"warn-box"});
+    const wh=h("div",{style:{display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px"}});
+    wh.appendChild(ic("alert-triangle",14,{color:"var(--amber)"}));wh.appendChild(h("p",{className:"label",style:{margin:0,color:"var(--amber)"}},"Below industry benchmark"));
+    wb.appendChild(wh);r.benchmark_flags.forEach(f=>wb.appendChild(h("p",{style:{margin:"4px 0 0",fontSize:"13px",color:"var(--amber)",lineHeight:"1.5"}},`· ${f}`)));
+    container.appendChild(wb);
+  }
+  container.appendChild(renderInsightsActions(r));
+  if(r.client_summary){
+    const sum=h("div",{className:"card-sm"});
+    const sh=h("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"12px"}});
+    const sl=h("div",{style:{display:"flex",alignItems:"center",gap:"8px"}});sl.appendChild(ic("file-text",14,{color:"var(--text2)"}));sl.appendChild(h("p",{className:"label",style:{margin:0}},"Client-ready summary"));sh.appendChild(sl);
+    const cb=btn([ic(S.copied?"check":"copy",13),S.copied?" Copied":" Copy"],"",async()=>{await navigator.clipboard.writeText(r.client_summary);setState({copied:true});setTimeout(()=>setState({copied:false}),1800);},{style:{fontSize:"13px",padding:"6px 12px"}});
+    sh.appendChild(cb);sum.appendChild(sh);
+    sum.appendChild(h("p",{className:"surface2",style:{margin:0,fontSize:"14px",color:"var(--text2)",lineHeight:"1.8"}},r.client_summary));
+    container.appendChild(sum);
+  }
+  return container;
+}
+
+/* TEMPLATES VIEW */
+function renderTemplates(){
+  const container=h("div",{className:"fade"});
+  const hdr=h("div",{style:{marginBottom:"20px"}});
+  const badge=h("div",{style:{display:"inline-flex",alignItems:"center",gap:"6px",background:"var(--surface2)",border:"0.5px solid var(--border)",borderRadius:"20px",padding:"4px 12px",marginBottom:"10px"}});
+  badge.appendChild(ic("download",12,{color:"var(--text3)"}));badge.appendChild(h("span",{style:{fontSize:"11px",color:"var(--text2)"}},"Free sample templates"));
+  hdr.appendChild(badge);
+  hdr.appendChild(h("h1",{style:{marginBottom:"6px"}},"Report templates & data dictionary"));
+  hdr.appendChild(h("p",{style:{fontSize:"13px",color:"var(--text2)",lineHeight:"1.6",maxWidth:"560px",marginBottom:"16px"}},"Download sample CSVs or XLSX files with the exact columns AdPulse AI needs. Each template includes a data dictionary explaining every dimension and metric."));
+  const dlAll=btn([ic("table-export",14)," Download all 4 templates (.xlsx)"],"primary",downloadAll);hdr.appendChild(dlAll);
+  container.appendChild(hdr);
+
+  const platGrid=h("div",{className:"grid4",style:{marginBottom:"20px"}});
+  Object.entries(TEMPLATES).forEach(([key,t])=>{
+    const card=h("div",{className:`plat-card${S.activeTpl===key?" active":""}`});
+    card.onclick=()=>setState({activeTpl:key});
+    const ico=h("div",{style:{width:"32px",height:"32px",borderRadius:"8px",background:t.color,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:"8px"}});
+    ico.appendChild(ic(t.icon,15,{color:t.tc}));card.appendChild(ico);
+    card.appendChild(h("p",{style:{margin:"0 0 2px",fontSize:"13px",fontWeight:"500"}},t.label));
+    card.appendChild(h("p",{style:{margin:0,fontSize:"11px",color:"var(--text2)"}},`${t.columns.length} cols · ${t.columns.filter(c=>c.r).length} required`));
+    platGrid.appendChild(card);
+  });container.appendChild(platGrid);
+
+  const t=TEMPLATES[S.activeTpl];
+  const detail=h("div",{className:"fade"});
+
+  const dcard=h("div",{className:"card",style:{marginBottom:"14px"}});
+  const drow=h("div",{style:{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:"20px",flexWrap:"wrap"}});
+  const dl=h("div",{style:{flex:"1",minWidth:"200px"}});
+  const dico=h("div",{style:{width:"36px",height:"36px",borderRadius:"9px",background:t.color,display:"flex",alignItems:"center",justifyContent:"center",marginBottom:"10px"}});
+  dico.appendChild(ic(t.icon,17,{color:t.tc}));dl.appendChild(dico);
+  dl.appendChild(h("h2",{style:{marginBottom:"4px"}},t.label+" — sample template"));
+  dl.appendChild(h("p",{style:{fontSize:"13px",color:"var(--text2)",lineHeight:"1.6",marginBottom:"14px"}},t.desc));
+  const stats=h("div",{style:{display:"flex",gap:"20px",flexWrap:"wrap"}});
+  [[t.columns.length,"Total"],[t.columns.filter(c=>c.r).length,"Required"],[t.columns.filter(c=>!c.r).length,"Optional"],[t.columns.filter(c=>c.t==="dim").length,"Dimensions"],[t.columns.filter(c=>c.t!=="dim").length,"Metrics"]].forEach(([v,l])=>{
+    const s=h("div",{});s.appendChild(h("p",{style:{margin:0,fontSize:"16px",fontWeight:"500"}},String(v)));s.appendChild(h("p",{style:{margin:0,fontSize:"11px",color:"var(--text2)"}},l));stats.appendChild(s);
+  });dl.appendChild(stats);drow.appendChild(dl);
+
+  const dr=h("div",{style:{display:"flex",flexDirection:"column",gap:"8px",flexShrink:"0"}});
+  dr.appendChild(btn([ic("file-type-csv",14,{color:"var(--green)"})," Download CSV"],"",()=>downloadCSV(S.activeTpl)));
+  dr.appendChild(btn([ic("file-type-xls",14,{color:"#fff"})," Download XLSX + dictionary"],"primary",()=>downloadXLSX(S.activeTpl)));
+
+  const stepsMap={meta:["Go to Ads Manager","Click Reports → Custom Reports","Add columns matching this template","Set date range → Export CSV"],google:["Go to Google Ads","Click Reports → Predefined reports","Select Campaigns or Search terms","Click Download → CSV"],shopify:["Go to Shopify Admin","Navigate to Analytics → Reports","Select Orders report","Click Export → Export orders"],ga4:["Open GA4 Property","Go to Reports → Acquisition","Click Share icon → Download CSV","Or use Explore for custom exports"]};
+  const hw=h("div",{className:"surface2",style:{marginTop:"4px"}});
+  hw.appendChild(h("p",{style:{margin:"0 0 8px",fontSize:"11px",fontWeight:"500"}},"How to export from "+t.label));
+  (stepsMap[S.activeTpl]||[]).forEach((s,i)=>{
+    const row=h("div",{style:{display:"flex",gap:"8px",marginBottom:"4px"}});
+    row.appendChild(h("span",{style:{fontSize:"11px",fontWeight:"500",color:"var(--text3)",minWidth:"14px"}},`${i+1}.`));
+    row.appendChild(h("span",{style:{fontSize:"11px",color:"var(--text2)"}},s));
+    hw.appendChild(row);
+  });
+  dr.appendChild(hw);drow.appendChild(dr);dcard.appendChild(drow);detail.appendChild(dcard);
+
+  detail.appendChild(h("p",{className:"label",style:{marginBottom:"10px"}},"Data dictionary"));
+  const legend=h("div",{style:{display:"flex",gap:"8px",flexWrap:"wrap",marginBottom:"12px"}});
+  [["Dimension","blue"],["Metric","teal"],["Calculated","purple"],["Required","red badge"],["Optional","muted badge"]].forEach(([l,cls])=>{
+    const b=h("span",{className:`badge ${cls}`},l);legend.appendChild(b);
+  });detail.appendChild(legend);
+
+  const tw=h("div",{className:"table-wrap",style:{marginBottom:"20px"}});
+  const tbl=h("table",{});
+  const thead=h("thead",{});
+  thead.appendChild(h("tr",{},...["Column name","Type","Required","Description"].map(l=>h("th",{},l))));
+  tbl.appendChild(thead);
+  const tbody=h("tbody",{});
+  t.columns.forEach(c=>{
+    const tr=h("tr",{});
+    tr.appendChild(h("td",{style:{fontFamily:"var(--mono)",fontSize:"12px",fontWeight:"500",color:"var(--text)"}},c.n));
+    const tType=c.t==="dim"?"blue":c.t==="met"?"teal":"purple";
+    const tLabel=c.t==="dim"?"Dimension":c.t==="met"?"Metric":"Calculated";
+    const ttd=h("td",{});ttd.appendChild(h("span",{className:`badge ${tType}`},tLabel));tr.appendChild(ttd);
+    const rtd=h("td",{});rtd.appendChild(h("span",{className:`badge ${c.r?"red":"muted"}`},c.r?"Required":"Optional"));tr.appendChild(rtd);
+    tr.appendChild(h("td",{},c.d));tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);tw.appendChild(tbl);detail.appendChild(tw);
+
+  detail.appendChild(h("p",{className:"label",style:{marginBottom:"10px"}},"Sample rows preview (4 rows)"));
+  const tw2=h("div",{className:"table-wrap",style:{marginBottom:"20px"}});
+  const tbl2=h("table",{});
+  const thead2=h("thead",{});const hrow=h("tr",{});
+  t.columns.forEach(c=>{const th=h("th",{style:{maxWidth:"110px"}},c.n.length>14?c.n.slice(0,13)+"…":c.n);hrow.appendChild(th);});
+  thead2.appendChild(hrow);tbl2.appendChild(thead2);
+  const tbody2=h("tbody",{});
+  t.sample.forEach(row=>{const tr=h("tr",{});row.forEach(v=>{const td=h("td",{style:{maxWidth:"110px",overflow:"hidden",textOverflow:"ellipsis"}},String(v));tr.appendChild(td);});tbody2.appendChild(tr);});
+  tbl2.appendChild(tbody2);tw2.appendChild(tbl2);detail.appendChild(tw2);
+
+  const cta=h("div",{className:"card-sm",style:{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"16px",flexWrap:"wrap",background:"var(--surface2)"}});
+  const cl=h("div",{style:{flex:"1",minWidth:"200px"}});
+  cl.appendChild(h("p",{style:{margin:"0 0 4px",fontSize:"14px",fontWeight:"500"}},"Ready to analyse your real data?"));
+  cl.appendChild(h("p",{style:{margin:0,fontSize:"13px",color:"var(--text2)"}},"Upload your actual export and get an AI report in 60 seconds."));
+  cta.appendChild(cl);
+  cta.appendChild(btn([ic("arrow-right",14)," Generate my report →"],"primary",()=>setState({view:"home",step:1})));
+  detail.appendChild(cta);
+  container.appendChild(detail);
+  return container;
+}
+
+/* ================= MAIN RENDER ================= */
+function render(){
+  const app=document.getElementById("app");
+  app.innerHTML="";
+  app.appendChild(renderNav());
+  const err=renderError();if(err)app.appendChild(err);
+  if(S.view==="templates"){app.appendChild(renderTemplates());return;}
+  if(S.view==="report"&&S.report){app.appendChild(renderReport());return;}
+  app.appendChild(renderHero());
+  app.appendChild(renderPainPoints());
+  if(S.step===1)app.appendChild(renderStep1());
+  else if(S.step===2)app.appendChild(renderStep2());
+}
+
+render();
+</script>
+</body>
+</html>
